@@ -21,12 +21,12 @@ INPUT_KEYS = [
 EXAMPLE_A = [
     "男", "55-59 岁", 172, 88, True, True, True, False, False, False,
     True, False, False, False, True, 5.5, "一般", 5, 10, 6.5, None, None,
-    True, False, "高中毕业", "3.5-5 万美元"
+    True, False, "高中毕业", "24.5-35 万元"
 ]
 EXAMPLE_B = [
     "女", "25-29 岁", 163, 52, False, False, True, False, False, False,
     False, True, False, True, True, 7.5, "很好", 2, 0, None, None, None,
-    True, False, "本科及以上", "≥ 7.5 万美元"
+    True, False, "本科及以上", "≥ 52.5 万元"
 ]
 STATE = {"risk": None, "agent": None, "llm_desc": "", "load_error": ""}
 
@@ -170,7 +170,7 @@ def build_ui():
     has_llm = STATE["agent"] is not None and STATE["agent"].client is not None
     with gr.Blocks(title="知衡 · 糖尿病风险评估", fill_width=True, analytics_enabled=False) as demo:
         snapshot = gr.State(None)
-        gr.HTML('''<header class="topbar"><div class="brand"><span class="brand-icon">＋</span><strong>知衡<small>HEALTH COMPASS</small></strong></div><span class="topbar-tag">个人健康管理助手</span></header>''')
+        gr.HTML('''<header class="topbar"><div class="brand"><span class="brand-icon">＋</span><strong>知衡<small>HEALTH COMPASS</small></strong><span class="topbar-tag">个人健康管理助手</span></div></header>''')
         with gr.Row(elem_id="app-layout"):
             with gr.Column(scale=1, min_width=220, elem_id="sidebar"):
                 gr.HTML('''<div class="sidebar-title">健康，<br>从了解自己开始。</div><p class="sidebar-intro">把身体的信号，<br>变成可行动的日常。</p><div class="side-label">本次评估</div>''')
@@ -231,13 +231,13 @@ def build_ui():
                                     fpg = gr.Number(label="空腹血糖 · mmol/L", minimum=0)
                                     ogtt = gr.Number(label="OGTT 2 小时 · mmol/L", minimum=0)
                                     hba1c = gr.Number(label="糖化血红蛋白 · %", minimum=0)
-                            gr.Markdown("### 医疗与背景信息\n这些信息参与模型计算，请核对。收入沿用美国调查分档。", elem_classes="tab-heading")
+                            gr.Markdown("### 医疗与背景信息\n这些信息参与模型计算，请核对。收入分档由原调查美元区间按约 1:7 换算为人民币。", elem_classes="tab-heading")
                             with gr.Row():
                                 insurance = gr.Checkbox(value=True, label="有医疗保险或医疗保障")
                                 no_doc = gr.Checkbox(label="过去一年因费用未就医")
                             with gr.Row():
                                 edu = gr.Dropdown(EDU_LABELS, value="本科及以上", label="教育程度", filterable=False)
-                                income = gr.Dropdown(INCOME_LABELS, value="5-7.5 万美元", label="家庭年收入 · 美元分档", filterable=False)
+                                income = gr.Dropdown(INCOME_LABELS, value="35-52.5 万元", label="家庭年收入 · 人民币", filterable=False)
                     with gr.Row(elem_classes="action-row"):
                         gr.Markdown("请核对三个页签中的信息，再开始评估。", elem_classes="action-hint")
                         submit = gr.Button("查看我的风险评估  →", variant="primary", interactive=STATE["risk"] is not None)
