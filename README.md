@@ -2,7 +2,7 @@
 
 知衡是一个用健康问卷演示糖尿病风险评估的 Gradio 应用。FT-Transformer 根据 21 项问卷特征给出风险分档。用户还可以查看模型关注的指标、模拟单项输入变化，并追溯饮食、运动和睡眠建议的文献出处。
 
-**[在线体验知衡](https://huggingface.co/spaces/Yukiko-Ziyu/DiabetesRiskAgent)** · [指南知识库](https://huggingface.co/datasets/Yukiko-Ziyu/DiabetesRiskAgent-knowledge) · [检索实验报告](knowledge/retrieval_eval.md)
+**[项目官网](https://ziyu-shi.github.io/DiabetesRiskAgent/)** · **[在线体验](https://huggingface.co/spaces/Yukiko-Ziyu/DiabetesRiskAgent)** · **[指南知识库](https://huggingface.co/datasets/Yukiko-Ziyu/DiabetesRiskAgent-knowledge)** · [检索实验报告](knowledge/retrieval_eval.md)
 
 在线演示使用公开的 Hugging Face Space，请使用内置的虚构示例，不要提交真实个人健康信息。需要在自己的电脑上运行时，请按下方步骤安装。首次启动会从 Hugging Face 下载约 96 MB 的检索模型和知识库，之后可离线完成风险评估和生活建议生成，无需重新训练、准备原始 PDF 或配置 API 密钥。
 
@@ -187,6 +187,7 @@ python -m unittest discover -s tests -v
 | [saved_model/](saved_model/) | 部署权重、类别编码、特征顺序与标准化参数 |
 | [agent/](agent/) | 风险推理、模型解释、血糖规则、指南检索与工具调用 |
 | [web/](web/) | Gradio 界面、会话状态与样式 |
+| [docs/](docs/) | GitHub Pages 项目展示网站与交互图表 |
 | [data/](data/) | BRFSS 平衡样本、去重数据、折号与折外预测 |
 | [knowledge/](knowledge/) | 文献来源、检索实验报告与逐题结果 |
 | [plot/](plot/) | 18 个独立绘图脚本 |
