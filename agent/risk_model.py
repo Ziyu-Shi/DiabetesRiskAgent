@@ -73,7 +73,7 @@ class RiskModel:
     def _load_ftt(self, model_dir):
         m = FTTransformerModel(n_num_features=len(self.num_features),
                                cat_cardinalities=self.meta["cat_cardinalities"],
-                               **self.meta["model_kwargs"])
+                               device="cpu", **self.meta["model_kwargs"])
         state = torch.load(model_dir / "ftt.pt", map_location=m.device)
         m.model.load_state_dict(state)
         m.model.eval()
