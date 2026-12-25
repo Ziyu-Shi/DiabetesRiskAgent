@@ -7,7 +7,7 @@ from pathlib import Path
 
 import gradio as gr
 
-from agent.agent import DiabetesAgent, GuidelineRetriever, make_llm_client
+from agent.agent import LLM_PRESETS, DiabetesAgent, GuidelineRetriever, create_llm_client, make_llm_client
 from agent.risk_model import AGE_LABELS, EDU_LABELS, GENHLTH_LABELS, INCOME_LABELS, MODEL_DIR, RiskModel
 
 DEFAULT_QUESTION = "请结合我的健康信息，给出饮食、运动和睡眠方面可执行的建议。"
@@ -98,7 +98,7 @@ def render_summary(profile):
 
 
 def render_trace(events, mode):
-    labels = {"llm": "DeepSeek 个性化建议", "workflow": "本地指南建议", "running": "正在分析"}
+    labels = {"llm": "在线模型个性化建议", "workflow": "本地指南建议", "running": "正在分析"}
     lines = [f"**{labels[mode]}**", ""]
     for index, event in enumerate(events, 1):
         if event["type"] == "fallback":
@@ -107,6 +107,31 @@ def render_trace(events, mode):
             payload = json.dumps({"参数": event["args"], "结果": event["result"]}, ensure_ascii=False, indent=2)
             lines.extend([f"**{index:02d} · `{event['name']}`**", "```json", payload, "```", ""])
     return "\n".join(lines)
+
+
+def toggle_llm_config(enabled):
+    return gr.update(visible=bool(enabled))
+
+
+def apply_llm_preset(provider):
+    preset = LLM_PRESETS.get(provider, {"base_url": "", "model": ""})
+    return preset["base_url"], preset["model"]
+
+
+def resolve_llm_override(use_llm, api_key, base_url, model_name):
+    """按单次请求解析在线模型客户端；密钥只存在于局部变量，不写入全局状态。"""
+    if not use_llm:
+        return None, None, ""
+    key = (api_key or "").strip()
+    if key:
+        try:
+            client, active_model, _ = create_llm_client(api_key=key, base_url=base_url or "", model=model_name or "")
+        except (ValueError, RuntimeError) as error:
+            raise gr.Error(str(error)) from error
+        return client, active_model, active_model
+    if STATE["agent"] is not None and STATE["agent"].client is not None:
+        return None, None, STATE["agent"].llm_model or ""
+    raise gr.Error("请填写 API Key 以使用在线大模型，或取消勾选改用本地指南建议。")
 
 
 def predict(*values):
@@ -125,15 +150,16 @@ def edit_profile():
     return None, render_steps(1), gr.update(visible=True), gr.update(visible=False), gr.update(visible=False), "", "", "", ""
 
 
-def generate_advice(snapshot, question, use_llm):
+def generate_advice(snapshot, question, use_llm, api_key, base_url, model_name):
     if snapshot is None:
         raise gr.Error("请先填写信息并完成风险预测。")
+    temp_client, temp_model, active_model_label = resolve_llm_override(use_llm=use_llm, api_key=api_key, base_url=base_url, model_name=model_name)
     events = []
     view = [render_steps(3), gr.update(visible=False), gr.update(visible=True)]
     yield (*view, "正在结合你的评估结果，检索生活方式建议…", "", "", gr.update(interactive=False))
-    for event in STATE["agent"].run(snapshot["profile"], question.strip() or DEFAULT_QUESTION, use_llm=use_llm, assessment=snapshot["assessment"]):
+    for event in STATE["agent"].run(snapshot["profile"], question.strip() or DEFAULT_QUESTION, use_llm=use_llm, assessment=snapshot["assessment"], client=temp_client, llm_model=temp_model):
         if event["type"] == "final":
-            mode = "DeepSeek 个性化建议" if event["mode"] == "llm" else "本地指南建议（未调用大模型）"
+            mode = f"在线模型个性化建议（{active_model_label}）" if event["mode"] == "llm" else "本地指南建议（未调用大模型）"
             yield (*view, f"已完成 · {mode}", event["answer"], render_trace(events, event["mode"]), gr.update(interactive=True))
         else:
             events.append(event)
@@ -223,7 +249,16 @@ def build_ui():
                         gr.Markdown("模型基于美国 BRFSS 2015 调查数据。当前实现对平衡训练数据的输出进行先验调整；这不等于经过临床验证的个体概率，也不能直接推断未来发病风险。分档阈值为演示设定（10% / 30%），对中国人群的适用性尚未验证。")
                     gr.Markdown("### 把评估变成行动\n告诉我们你最关心的方面，生成更适合你的生活建议。", elem_classes="section-heading")
                     question = gr.Textbox(value=DEFAULT_QUESTION, label="你最想改善什么？", lines=2)
-                    use_llm = gr.Checkbox(interactive=has_llm, label="使用 DeepSeek 生成个性化建议", info="开启后，健康信息、问题和工具结果会发送到已配置的大模型服务。" if has_llm else "DeepSeek 尚未配置，当前可生成本地指南建议。")
+                    use_llm = gr.Checkbox(value=False, interactive=True, label="使用在线大模型生成个性化建议（支持 DeepSeek 及 OpenAI 兼容接口）", info="开启后，健康信息、问题和工具结果会发送到所配置的大模型服务；不勾选则使用本地指南建议。")
+                    with gr.Column(visible=False, elem_id="llm-config") as llm_config:
+                        llm_hint = "已检测到环境变量默认服务，留空 API Key 将直接沿用默认配置；填入下方字段可在本次请求临时切换其他密钥或模型。密钥仅用于本次请求，不落盘、不写入工具轨迹。所选模型需支持工具调用（Function Calling），接口地址仅允许 HTTPS 公网域名。" if has_llm else "请填入你自己的 API Key 启用在线建议；密钥仅用于本次请求，不会被服务器保存，也不会写入工具轨迹。所选模型需支持工具调用（Function Calling），接口地址仅允许 HTTPS 公网域名。"
+                        gr.Markdown(llm_hint, elem_classes="field-hint")
+                        with gr.Row():
+                            llm_provider = gr.Dropdown(list(LLM_PRESETS), value="DeepSeek", label="模型服务商预设", filterable=False)
+                            llm_api_key = gr.Textbox(value="", type="password", label="API Key · 仅用于本次请求", placeholder="输入 sk-... 密钥（不保存）")
+                        with gr.Row():
+                            llm_base_url = gr.Textbox(value=LLM_PRESETS["DeepSeek"]["base_url"], label="接口地址（Base URL）", placeholder="https://api.deepseek.com")
+                            llm_model = gr.Textbox(value=LLM_PRESETS["DeepSeek"]["model"], label="模型名称（Model）", placeholder="deepseek-chat")
                     with gr.Row(elem_classes="action-row"):
                         back = gr.Button("←  修改健康信息", variant="secondary")
                         advise = gr.Button("生成我的生活建议  →", variant="primary")
@@ -242,7 +277,9 @@ def build_ui():
         edit_outputs = [snapshot, steps, input_stage, risk_stage, advice_stage, risk_out, summary_out, advice_out, trace_out]
         back.click(edit_profile, outputs=edit_outputs).then(lambda: gr.Tabs(selected="basic"), outputs=profile_tabs)
         restart.click(edit_profile, outputs=edit_outputs).then(lambda: gr.Tabs(selected="basic"), outputs=profile_tabs)
-        advice_event = advise.click(generate_advice, inputs=[snapshot, question, use_llm], outputs=[steps, risk_stage, advice_stage, advice_status, advice_out, trace_out, restart], concurrency_limit=1)
+        use_llm.change(toggle_llm_config, inputs=[use_llm], outputs=[llm_config])
+        llm_provider.change(apply_llm_preset, inputs=[llm_provider], outputs=[llm_base_url, llm_model])
+        advice_event = advise.click(generate_advice, inputs=[snapshot, question, use_llm, llm_api_key, llm_base_url, llm_model], outputs=[steps, risk_stage, advice_stage, advice_status, advice_out, trace_out, restart], concurrency_limit=1)
         advice_event.failure(lambda: ("建议生成未完成，请返回检查信息后重试。", gr.update(interactive=True)), outputs=[advice_status, restart])
     return demo
 
