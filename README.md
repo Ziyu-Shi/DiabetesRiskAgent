@@ -164,18 +164,20 @@ python 06_build_knowledge_base.py
 
 脚本 06 会覆盖本地的切块、向量和索引配置，重建后请重启网页。
 
-### 可选的 DeepSeek 模式
+### 可选的在线大模型模式（DeepSeek 及 OpenAI 兼容接口）
 
-在启动网页前，通过当前 PowerShell 会话设置密钥。以下写法会提示输入密钥，避免把明文写进命令历史。
+完成风险评估后，可直接在网页中勾选 **使用在线大模型生成个性化建议（支持 DeepSeek 及 OpenAI 兼容接口）**，选择预设服务商（DeepSeek、通义千问、智谱 GLM、OpenAI 或自定义接口）并临时填入你自己的 API Key、接口地址和模型名称。网页端输入的密钥仅用于当次请求，不会被服务器保存，也不会写入工具轨迹；接口地址仅允许 HTTPS 公网域名，所选模型需支持工具调用（Function Calling）。
+
+也可以在本地启动网页前，通过当前 PowerShell 会话设置环境变量作为默认服务。以下写法会提示输入密钥，避免把明文写进命令历史。
 
 ```powershell
 $env:LLM_API_KEY = [System.Net.NetworkCredential]::new("", (Read-Host "DeepSeek API Key" -AsSecureString)).Password
 python 08_run_web_app.py
 ```
 
-程序优先读取 `LLM_API_KEY`，也支持 `DEEPSEEK_API_KEY`。可通过 `LLM_BASE_URL` 和 `LLM_MODEL` 指定服务地址与模型，配置见 [make_llm_client](agent/agent.py) 和 [DeepSeek API 文档](https://api-docs.deepseek.com/zh-cn/)。
+程序优先读取 `LLM_API_KEY`，也支持 `DEEPSEEK_API_KEY`。可通过 `LLM_BASE_URL` 和 `LLM_MODEL` 指定默认服务地址与模型（默认为 DeepSeek `deepseek-chat`），配置见 [make_llm_client](agent/agent.py) 和 [DeepSeek API 文档](https://api-docs.deepseek.com/zh-cn/)。
 
-勾选 **使用 DeepSeek 生成个性化建议** 后，健康信息、问题和工具结果会发送到配置的服务，并可能产生费用。请使用虚构示例，避免填写真实敏感信息。不要将密钥写入源码或提交到仓库。启动参数 `--share` 会生成临时公网链接，使用私人密钥时请保持本机访问。
+启用在线大模型后，健康信息、问题和工具结果会发送到所配置的服务，并可能产生费用。请使用虚构示例，避免填写真实敏感信息。不要将密钥写入源码或提交到仓库。启动参数 `--share` 会生成临时公网链接，使用私人密钥时请保持本机访问。
 
 ## 复现实验
 
