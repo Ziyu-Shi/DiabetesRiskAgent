@@ -2,11 +2,91 @@
 
 知衡是一个用健康问卷演示糖尿病风险评估的 Gradio 应用。FT-Transformer 根据 21 项问卷特征给出风险分档。用户还可以查看模型关注的指标、模拟单项输入变化，并追溯饮食、运动和睡眠建议的文献出处。
 
-**[项目官网](https://ziyu-shi.github.io/DiabetesRiskAgent/)** · **[在线体验](https://huggingface.co/spaces/Yukiko-Ziyu/DiabetesRiskAgent)** · **[指南知识库](https://huggingface.co/datasets/Yukiko-Ziyu/DiabetesRiskAgent-knowledge)** · [检索实验报告](knowledge/retrieval_eval.md)
+**[项目官网](https://ziyu-shi.github.io/DiabetesRiskAgent/)** · **[在线体验](https://huggingface.co/spaces/Yukiko-Ziyu/DiabetesRiskAgent)** · **[指南知识库](https://huggingface.co/datasets/Yukiko-Ziyu/DiabetesRiskAgent-knowledge)**
 
 在线演示使用公开的 Hugging Face Space，请使用内置的虚构示例，不要提交真实个人健康信息。需要在自己的电脑上运行时，请按下方步骤安装。首次启动会从 Hugging Face 下载约 96 MB 的检索模型和知识库，之后可离线完成风险评估和生活建议生成，无需重新训练、准备原始 PDF 或配置 API 密钥。
 
-[快速开始](#快速开始) · [实验结果](#实验结果) · [指南知识库](#指南知识库) · [复现实验](#复现实验) · [绘图](#绘图) · [测试](#测试)
+[项目结构](#项目结构) · [快速开始](#快速开始) · [实验结果](#实验结果) · [指南知识库](#指南知识库) · [复现实验](#复现实验) · [绘图](#绘图) · [测试](#测试)
+
+## 项目结构
+
+```text
+DiabetesRiskAgent/
+├── agent/                                  # Agent 核心逻辑与工具调用
+│   ├── __init__.py                         # 包初始化
+│   ├── agent.py                            # 指南检索、血糖规则判读与在线/离线 Agent
+│   └── risk_model.py                       # FT-Transformer 推理、先验调整、注意力与 What-If 解释
+├── data/                                   # 公开 BRFSS 样本及实验折外预测
+│   ├── raw_data.csv                        # BRFSS 2015 原始平衡样本（70,692 条）
+│   ├── data.csv                            # 去重数据与分层五折编号（69,057 条）
+│   └── pred_data.csv                       # 六种模型五折交叉验证折外预测结果
+├── docs/                                   # GitHub Pages 项目展示网站
+│   ├── index.html                          # 单页项目官网结构与交互式 SVG 架构图
+│   ├── styles.css                          # 响应式视觉样式（适配桌面端与移动端）
+│   ├── script.js                           # 交互式图表、按需在线体验与静态示例切换
+│   └── assets/                             # 官网静态图标与运行截图
+│       ├── icons/
+│       │   └── favicon.svg                 # 知衡品牌图标
+│       └── images/
+│           ├── ui-input.png                # 健康信息录入界面截图
+│           ├── ui-example-a-risk.png       # 示例 A 风险评估截图（36.6%，较高风险）
+│           ├── ui-example-a-advice.png     # 示例 A 生活建议与文献引用截图
+│           ├── ui-example-b-risk.png       # 示例 B 风险评估截图（0.3%，低风险）
+│           └── ui-example-b-advice.png     # 示例 B 生活建议与文献引用截图
+├── knowledge/                              # 指南文献来源与检索评测结果
+│   ├── raw/
+│   │   └── sources.md                      # 三份指南原始材料来源与页码核查清单
+│   ├── retrieval_eval.md                   # Bigram 与 BGE-small-zh 检索对比实验报告
+│   └── retrieval_eval.json                 # 20 道评测题逐题排名与得分明细
+├── model/                                  # 机器学习与深度学习模型定义
+│   ├── __init__.py                         # 模型导出入口
+│   ├── FTTransformer.py                    # FT-Transformer 表格模型与注意力提取
+│   ├── LogReg.py                           # 逻辑回归模型封装
+│   └── MLP.py                              # 多层感知机模型封装
+├── plot/                                   # 18 个独立实验与分析绘图脚本
+│   ├── 01_plot_bmi_outlier.py              # BMI 箱线图与异常值分布
+│   ├── 02_plot_numeric_dist.py             # 数值特征分布
+│   ├── 03_plot_categorical_dist.py         # 类别特征分布
+│   ├── 04_plot_spearman_heatmap.py         # 特征 Spearman 相关性热力图
+│   ├── 05_plot_numeric_groupby_diabetes.py # 数值特征按患病标签分组比较
+│   ├── 06_plot_catfeature_diabetes_rate.py # 类别特征各取值患病比例
+│   ├── 07_plot_target_distribution.py      # 目标变量类别分布
+│   ├── 08_plot_roc_comparison.py           # 六模型合并折外预测 ROC 曲线对比
+│   ├── 09_plot_metrics_barplot.py          # 六模型多分类指标柱状图
+│   ├── 10_plot_confusion_matrix_ftt.py     # FT-Transformer 混淆矩阵
+│   ├── 11_plot_confidence_distribution.py  # 模型预测置信度分布
+│   ├── 12_plot_attention_weights.py        # FT-Transformer 全局平均特征注意力权重
+│   ├── 13_plot_retrieval_comparison.py     # Bigram 与 BGE 检索指标差值对比
+│   ├── 14_plot_prior_adjustment.py         # 先验调整映射、可靠性曲线与 ECE
+│   ├── 15_plot_rag_corpus_topics.py        # 知识库 63 条切块主题与文献构成
+│   ├── 16_plot_glucose_thresholds.py       # 血糖规则判读区间示意图
+│   ├── 17_plot_rag_query_ranks.py          # 检索评测逐题首次命中排名对比
+│   └── 18_plot_what_if_population.py       # 群体单项输入变化模拟（What-If）
+├── saved_model/                            # 线上部署模型权重与预处理元数据
+│   ├── ftt.pt                              # FT-Transformer 训练权重
+│   └── meta.json                           # 特征顺序、类别编码、标准化与先验参数
+├── tests/                                  # 自动化单元测试
+│   ├── test_app.py                         # 表单校验、会话隔离与网页流程测试
+│   └── test_retriever.py                   # 血糖边界与指南检索器测试
+├── web/                                    # Gradio 交互网页应用
+│   ├── __init__.py                         # 包初始化
+│   ├── app.py                              # 三步式风险评估与生活建议界面
+│   └── styles.css                          # 知衡青绿主题界面样式
+├── 01_clean_and_analyse_data.py            # 01：数据清洗、去重与基础统计
+├── 02_split_data.py                        # 02：分层五折交叉验证划分
+├── 03_run_baseline_model.py                # 03：五种基线模型五折评估
+├── 04_run_main_model.py                    # 04：FT-Transformer 五折评估
+├── 05_train_final_model.py                 # 05：全量去重数据训练最终部署模型
+├── 06_build_knowledge_base.py              # 06：从原始指南 PDF 重建切块与向量索引
+├── 07_eval_retriever.py                    # 07：评测 Bigram 与 BGE 指南检索效果
+├── 08_run_web_app.py                       # 08：启动知衡本地 Gradio 网页应用
+├── 09_run_supplementary_experiments.py     # 09：补充对照实验（编码与早停方案）
+├── 10_eval_online_agent.py                 # 10：8 组虚构画像离线/在线 Agent 评测
+├── .gitattributes                          # Git 换行与文件属性配置
+├── .gitignore                              # 忽略本机环境、原始 PDF、字体与运行缓存
+├── README.md                               # 项目说明文档
+└── requirements.txt                        # Python 依赖清单
+```
 
 ## 快速开始
 
@@ -178,17 +258,3 @@ python -m unittest discover -s tests -v
 ```
 
 测试覆盖表单校验、会话隔离、风险评估、血糖边界、在线与离线流程及检索器。在线流程使用模拟响应，不消耗 API 额度。若本地缺少索引或 BGE 模型，4 项检索集成测试会跳过。请先运行 08 或 07 下载所需文件，再执行完整测试。
-
-## 项目结构
-
-| 路径 | 内容 |
-| --- | --- |
-| [model/](model/) | FT-Transformer、逻辑回归和 MLP 的实现 |
-| [saved_model/](saved_model/) | 部署权重、类别编码、特征顺序与标准化参数 |
-| [agent/](agent/) | 风险推理、模型解释、血糖规则、指南检索与工具调用 |
-| [web/](web/) | Gradio 界面、会话状态与样式 |
-| [docs/](docs/) | GitHub Pages 项目展示网站与交互图表 |
-| [data/](data/) | BRFSS 平衡样本、去重数据、折号与折外预测 |
-| [knowledge/](knowledge/) | 文献来源、检索实验报告与逐题结果 |
-| [plot/](plot/) | 18 个独立绘图脚本 |
-| [tests/](tests/) | 网页流程与检索测试 |
