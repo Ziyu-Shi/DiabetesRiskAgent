@@ -76,7 +76,7 @@ def run_once(case, repeat, use_llm):
     profile = build_profile(values)
     assessment = risk.assess(profile)
     start = time.perf_counter()
-    events = list(agent.run(profile, question, use_llm=use_llm, assessment=assessment))
+    events = list(agent.run(profile, question, use_llm=use_llm, assessment=assessment, client=None, llm_model=None))
     row = check(profile=profile, assessment=assessment, events=events, seconds=time.perf_counter() - start)
     print(case_id, "online" if use_llm else "offline", repeat, row["mode"], f"{row['seconds']}s", flush=True)
     return {"case": case_id, "description": description, "question": question, "requested": "online" if use_llm else "offline", "repeat": repeat, "assessment": assessment, **row, "events": events}
