@@ -144,18 +144,19 @@ gradio-app {
 }
 
 /* 顶部品牌 */
-.topbar {
+.gradio-container .topbar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 20px;
+    justify-content: flex-start;
+    gap: 16px;
     min-height: 42px;
     margin-bottom: 16px;
 }
 
-.brand {
+.gradio-container .topbar .brand {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 12px;
     color: #203d32;
     font-size: 22px;
@@ -163,7 +164,7 @@ gradio-app {
     letter-spacing: 2px;
 }
 
-.brand-icon {
+.gradio-container .topbar .brand-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -179,7 +180,11 @@ gradio-app {
     letter-spacing: 0;
 }
 
-.brand small {
+.gradio-container .topbar .brand strong {
+    color: #203d32;
+}
+
+.gradio-container .topbar .brand small {
     display: block;
     margin-top: 3px;
     color: #5f7366;
@@ -188,13 +193,17 @@ gradio-app {
     letter-spacing: 2.2px;
 }
 
-.topbar-tag {
-    padding: 7px 12px;
+.gradio-container .topbar .topbar-tag {
+    margin-left: 4px;
+    padding: 6px 12px;
     border: 1px solid #c3d4c9;
     border-radius: 20px;
+    background: #ffffff;
     color: #566d60;
     font-size: 11px;
+    font-weight: 400;
     letter-spacing: 0.5px;
+    line-height: 1.2;
 }
 
 /* 侧栏与三步导航 */
@@ -205,6 +214,8 @@ gradio-app {
 }
 
 #sidebar {
+    --body-text-color: #ecf5ee;
+    --body-text-color-subdued: #a7c0b1;
     box-sizing: border-box;
     align-self: flex-start;
     position: sticky;
@@ -218,7 +229,7 @@ gradio-app {
     color: #ecf5ee;
 }
 
-.sidebar-title {
+#sidebar .sidebar-title {
     margin: 0 0 8px;
     color: #f3f8f3;
     font-size: 20px;
@@ -227,14 +238,14 @@ gradio-app {
     letter-spacing: 1px;
 }
 
-.sidebar-intro {
+#sidebar .sidebar-intro {
     margin: 0 0 24px;
     color: #a7c0b1;
     font-size: 12px;
     line-height: 1.8;
 }
 
-.side-label {
+#sidebar .side-label {
     margin-bottom: 18px;
     color: #88aa96;
     font-size: 11px;
@@ -242,13 +253,13 @@ gradio-app {
     text-transform: uppercase;
 }
 
-.steps {
+#sidebar .steps {
     display: flex;
     flex-direction: column;
     gap: 10px;
 }
 
-.step {
+#sidebar .step {
     position: relative;
     display: flex;
     align-items: flex-start;
@@ -262,17 +273,17 @@ gradio-app {
     line-height: 1.55;
 }
 
-.step.active {
+#sidebar .step.active {
     border-color: #4a6955;
     background: #2b5040;
     color: #f8fcf7;
 }
 
-.step.done {
+#sidebar .step.done {
     color: #d9e9da;
 }
 
-.step-number {
+#sidebar .step-number {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -287,23 +298,28 @@ gradio-app {
     line-height: 1;
 }
 
-.step.active .step-number {
+#sidebar .step.active .step-number {
     border-color: #d7e9a8;
     background: #d7e9a8;
     color: #25472e;
 }
 
-.step.done .step-number {
+#sidebar .step.done .step-number {
     border-color: #688a71;
     background: #375b45;
     color: #dbeac2;
 }
 
-.step strong {
+#sidebar .step strong {
+    color: #dcebdd;
     font-weight: 500;
 }
 
-.step small {
+#sidebar .step.active strong {
+    color: #f4faef;
+}
+
+#sidebar .step small {
     display: block;
     margin-top: 3px;
     color: #a3bdaa;
@@ -312,11 +328,11 @@ gradio-app {
     line-height: 1.6;
 }
 
-.step.active small {
+#sidebar .step.active small {
     color: #b7ceba;
 }
 
-.sidebar-bottom {
+#sidebar .sidebar-bottom {
     margin-top: 36px;
     padding-top: 20px;
     border-top: 1px solid #3c5e49;
@@ -325,7 +341,7 @@ gradio-app {
     line-height: 1.9;
 }
 
-.side-mark {
+#sidebar .side-mark {
     display: block;
     margin-bottom: 4px;
     color: #d5e4bc;
@@ -1124,11 +1140,11 @@ gradio-app {
         padding: 24px 16px;
     }
 
-    .sidebar-title {
+    #sidebar .sidebar-title {
         letter-spacing: 0;
     }
 
-    .step {
+    #sidebar .step {
         gap: 9px;
         padding: 12px 9px;
     }
@@ -1146,17 +1162,18 @@ gradio-app {
 }
 
 @media (max-width: 700px) {
-    .topbar {
+    .gradio-container .topbar {
         gap: 12px;
         margin-bottom: 6px;
     }
 
-    .brand {
+    .gradio-container .topbar .brand {
         gap: 9px;
         font-size: 20px;
     }
 
-    .topbar-tag {
+    .gradio-container .topbar .topbar-tag {
+        margin-left: 0;
         padding: 5px 10px;
     }
 
@@ -1175,20 +1192,20 @@ gradio-app {
         border-radius: 13px;
     }
 
-    .sidebar-title,
-    .sidebar-intro,
-    .side-label,
-    .sidebar-bottom,
-    .step small {
+    #sidebar .sidebar-title,
+    #sidebar .sidebar-intro,
+    #sidebar .side-label,
+    #sidebar .sidebar-bottom,
+    #sidebar .step small {
         display: none;
     }
 
-    .steps {
+    #sidebar .steps {
         flex-direction: row;
         gap: 2px;
     }
 
-    .step {
+    #sidebar .step {
         flex: 1 1 0;
         align-items: center;
         justify-content: center;
@@ -1200,7 +1217,7 @@ gradio-app {
         font-size: 11px;
     }
 
-    .step-number {
+    #sidebar .step-number {
         flex-basis: 20px;
         width: 20px;
         height: 20px;
