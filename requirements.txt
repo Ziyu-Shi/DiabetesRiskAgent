@@ -1,0 +1,19 @@
+# 数据分析、绘图与风险建模
+numpy
+pandas
+scipy
+matplotlib
+seaborn>=0.13
+scikit-learn
+torch
+xgboost
+pytorch-tabnet
+
+# 指南提取与向量检索
+pdfplumber==0.11.9
+huggingface-hub>=1
+sentence-transformers
+
+# 在线智能体与网页
+openai>=2
+gradio>=6,<7
