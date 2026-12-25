@@ -1,0 +1,34 @@
+# 本机环境和凭据
+.venv/
+venv/
+.env
+.env.*
+*.pem
+*.key
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+
+# 仅收录公开的 BRFSS 样本及其派生数据，不提交在线评测记录
+/data/*
+!/data/raw_data.csv
+!/data/data.csv
+!/data/pred_data.csv
+
+# 第三方模型、指南原文和本地构建的索引
+/knowledge/models/
+/knowledge/raw/*
+!/knowledge/raw/sources.md
+/knowledge/chunks.json
+/knowledge/embeddings.npy
+/knowledge/index_meta.json
+
+# 本机字体和绘图输出
+/plot/fonts/
+/plot/figures/
