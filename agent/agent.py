@@ -1,8 +1,11 @@
+import ipaddress
 import json
 import os
+import socket
 from hashlib import sha256
 from pathlib import Path
 from shutil import copyfile
+from urllib.parse import urlsplit
 
 import numpy as np
 from huggingface_hub import snapshot_download
@@ -199,6 +202,68 @@ SYSTEM_PROMPT = """你是“糖尿病风险评估与生活方式建议”助手�
 最后一行写：> 本结果仅供健康参考，不能替代医生诊断。"""
 
 
+LLM_PRESETS = {
+    "DeepSeek": {"base_url": "https://api.deepseek.com", "model": "deepseek-chat"},
+    "通义千问 (DashScope)": {"base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1", "model": "qwen-plus"},
+    "智谱 GLM": {"base_url": "https://open.bigmodel.cn/api/paas/v4", "model": "glm-4-plus"},
+    "OpenAI": {"base_url": "https://api.openai.com/v1", "model": "gpt-4o-mini"},
+    "自定义 OpenAI 兼容接口": {"base_url": "", "model": ""}
+}
+
+
+def _is_public_ip(raw_ip):
+    ip = ipaddress.ip_address(raw_ip)
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    return ip.is_global
+
+
+def validate_base_url(base_url):
+    """校验网页端输入的模型接口地址，仅允许 HTTPS 公网地址以防内网探测。"""
+    url = base_url.strip()
+    if not url:
+        raise ValueError("请填写模型接口地址（Base URL）。")
+    parsed = urlsplit(url)
+    host = (parsed.hostname or "").rstrip(".").lower()
+    if parsed.scheme != "https" or not host or parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ValueError("接口地址必须是完整的 https:// 地址，且不能包含认证信息、查询参数或片段。")
+    if host == "localhost" or host.endswith((".localhost", ".local", ".internal")):
+        raise ValueError("出于安全限制，不允许使用本机或内网域名作为接口地址。")
+    try:
+        is_public = _is_public_ip(host)
+    except ValueError:
+        if "." not in host:
+            raise ValueError("请输入合法的公网域名接口地址。")
+        try:
+            infos = socket.getaddrinfo(host, parsed.port or 443, type=socket.SOCK_STREAM)
+        except socket.gaierror:
+            return url.rstrip("/")
+        for info in infos:
+            if not _is_public_ip(info[4][0]):
+                raise ValueError("接口地址解析到了非公网 IP，已拒绝连接。")
+        return url.rstrip("/")
+    if not is_public:
+        raise ValueError("出于安全限制，不允许使用本机或私网 IP 作为接口地址。")
+    return url.rstrip("/")
+
+
+def create_llm_client(api_key, base_url, model):
+    """按单次请求参数创建临时大模型客户端；密钥不会出现在返回说明中。"""
+    key = api_key.strip()
+    model_name = model.strip()
+    if not key:
+        raise ValueError("请填写 API Key。")
+    if not model_name:
+        raise ValueError("请填写模型名称。")
+    validated_url = validate_base_url(base_url)
+    try:
+        from openai import OpenAI
+    except ImportError as error:
+        raise RuntimeError("未安装 openai 库（pip install openai）") from error
+    client = OpenAI(api_key=key, base_url=validated_url, timeout=60, max_retries=1)
+    return client, model_name, f"{model_name}（{validated_url}）"
+
+
 def make_llm_client():
     """读取环境变量创建大模型客户端。返回 (client, 模型名, 说明)；没有配置时 client 为 None。"""
     key = os.environ.get("LLM_API_KEY") or os.environ.get("DEEPSEEK_API_KEY")
@@ -209,7 +274,7 @@ def make_llm_client():
     except ImportError:
         return None, None, "未安装 openai 库（pip install openai）"
     base_url = os.environ.get("LLM_BASE_URL", "https://api.deepseek.com")
-    model = os.environ.get("LLM_MODEL", "deepseek-flash")
+    model = os.environ.get("LLM_MODEL", "deepseek-chat")
     client = OpenAI(api_key=key, base_url=base_url, timeout=60, max_retries=1)
     return client, model, f"{model}（{base_url}）"
 
@@ -236,27 +301,29 @@ class DiabetesAgent:
             return {"results": self.retriever.search(args.get("query", ""), top_k=args.get("top_k", 3))}
         return {"error": f"没有名为 {name} 的工具"}
 
-    def run(self, profile, question, use_llm, assessment):
-        """基于已完成的本次预测生成建议，逐步产出工具事件和最终回答。"""
-        if use_llm and self.client is not None:
+    def run(self, profile, question, use_llm, assessment, client, llm_model):
+        """基于已完成的本次预测生成建议，逐步产出工具事件和最终回答；不修改实例默认客户端。"""
+        active_client = client if client is not None else self.client
+        active_model = llm_model if llm_model else self.llm_model
+        if use_llm and active_client is not None and active_model:
             from openai import APIError
 
             try:
-                yield from self._run_llm(profile, question, assessment)
+                yield from self._run_llm(profile, question, assessment, active_client, active_model)
                 return
             except APIError as e:
                 yield {"type": "fallback", "message": f"大模型服务暂不可用（{type(e).__name__}），已切换到离线指南建议"}
         yield from self._run_workflow(profile, question, assessment)
 
     # ---------- 在线：大模型自己决定调用哪些工具 ----------
-    def _run_llm(self, profile, question, assessment):
+    def _run_llm(self, profile, question, assessment, client, llm_model):
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT + "\n\n应用已执行本次 predict_risk，真实结果如下：\n" + json.dumps(assessment, ensure_ascii=False)},
             {"role": "user", "content": f"用户的健康信息：\n{describe_profile(profile)}\n\n用户的问题：{question}"}
         ]
         yield {"type": "tool", "name": "predict_risk", "args": {}, "result": assessment}
         for _ in range(self.max_steps):
-            msg = self.client.chat.completions.create(model=self.llm_model, messages=messages, tools=TOOL_SCHEMAS).choices[0].message
+            msg = client.chat.completions.create(model=llm_model, messages=messages, tools=TOOL_SCHEMAS).choices[0].message
             if not msg.tool_calls:  # 不再调用工具，说明大模型准备好回答了
                 yield {"type": "final", "answer": msg.content or "", "mode": "llm"}
                 return
@@ -284,7 +351,7 @@ class DiabetesAgent:
                                  "content": json.dumps(result, ensure_ascii=False)})
 
         # 步数用完：不再提供工具，要求它直接总结
-        msg = self.client.chat.completions.create(model=self.llm_model, messages=messages).choices[0].message
+        msg = client.chat.completions.create(model=llm_model, messages=messages).choices[0].message
         yield {"type": "final", "answer": msg.content or "", "mode": "llm"}
 
     # ---------- 离线：固定工作流 + 模板 ----------
