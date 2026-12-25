@@ -1,0 +1,166 @@
+{
+  "num_features": [
+    "BMI",
+    "MentHlth",
+    "PhysHlth"
+  ],
+  "cat_features": [
+    "HighBP",
+    "HighChol",
+    "CholCheck",
+    "Smoker",
+    "Stroke",
+    "HeartDiseaseorAttack",
+    "PhysActivity",
+    "Fruits",
+    "Veggies",
+    "HvyAlcoholConsump",
+    "AnyHealthcare",
+    "NoDocbcCost",
+    "GenHlth",
+    "DiffWalk",
+    "Sex",
+    "Age",
+    "Education",
+    "Income"
+  ],
+  "categories": {
+    "HighBP": [
+      0.0,
+      1.0
+    ],
+    "HighChol": [
+      0.0,
+      1.0
+    ],
+    "CholCheck": [
+      0.0,
+      1.0
+    ],
+    "Smoker": [
+      0.0,
+      1.0
+    ],
+    "Stroke": [
+      0.0,
+      1.0
+    ],
+    "HeartDiseaseorAttack": [
+      0.0,
+      1.0
+    ],
+    "PhysActivity": [
+      0.0,
+      1.0
+    ],
+    "Fruits": [
+      0.0,
+      1.0
+    ],
+    "Veggies": [
+      0.0,
+      1.0
+    ],
+    "HvyAlcoholConsump": [
+      0.0,
+      1.0
+    ],
+    "AnyHealthcare": [
+      0.0,
+      1.0
+    ],
+    "NoDocbcCost": [
+      0.0,
+      1.0
+    ],
+    "GenHlth": [
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0
+    ],
+    "DiffWalk": [
+      0.0,
+      1.0
+    ],
+    "Sex": [
+      0.0,
+      1.0
+    ],
+    "Age": [
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      11.0,
+      12.0,
+      13.0
+    ],
+    "Education": [
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0
+    ],
+    "Income": [
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0
+    ]
+  },
+  "cat_cardinalities": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    5,
+    2,
+    2,
+    13,
+    6,
+    8
+  ],
+  "scaler_mean": [
+    29.95583358674718,
+    3.840103103233561,
+    5.945306051522655
+  ],
+  "scaler_scale": [
+    7.147920549598928,
+    8.231104498089323,
+    10.139039783649682
+  ],
+  "train_positive_rate": 0.5082323551177979,
+  "real_prevalence": 0.139,
+  "model_kwargs": {
+    "d_token": 48,
+    "n_blocks": 2,
+    "n_heads": 8,
+    "d_ffn": 128,
+    "dropout": 0.3
+  },
+  "quick": false,
+  "best_epoch": 58
+}
