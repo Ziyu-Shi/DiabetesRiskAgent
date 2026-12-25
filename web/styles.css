@@ -644,10 +644,20 @@ gradio-app {
 }
 
 #main-content .gr-accordion,
-#risk-stage > .form {
+#risk-stage > .form,
+#llm-config {
     border: 1px solid #dbe6de;
     border-radius: 12px;
     background: #ffffff;
+}
+
+#llm-config {
+    padding: 16px 20px;
+    background: #f9fcf9;
+}
+
+#llm-config > .row {
+    gap: 14px;
 }
 
 /* 风险结果 */
